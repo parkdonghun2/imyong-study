@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getCurriculum, type Curriculum, type Subject } from "@/lib/api";
+
+type State =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; data: Curriculum };
+
+export default function LearningPath() {
+  const [state, setState] = useState<State>({ status: "loading" });
+
+  useEffect(() => {
+    let ignore = false;
+    getCurriculum()
+      .then((data) => !ignore && setState({ status: "ready", data }))
+      .catch((e: Error) => !ignore && setState({ status: "error", message: e.message }));
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  if (state.status === "loading") return <p className="py-10 text-center text-slate-500">단원 지도를 불러오는 중이에요…</p>;
+  if (state.status === "error")
+    return (
+      <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-rose-800">
+        {state.message}
+      </p>
+    );
+
+  const { subjects, generators } = state.data;
+  const areaCount = subjects.reduce((n, s) => n + s.areas.length, 0);
+  const categories = [...new Set(subjects.map((s) => s.category))];
+
+  return (
+    <div className="space-y-8">
+      <section className="rounded-2xl bg-indigo-600 px-6 py-6 text-white shadow-sm">
+        <h1 className="text-2xl font-bold">오늘의 연습</h1>
+        <p className="mt-2 text-indigo-100">여러 유형을 섞은 5문제예요. 풀자마자 채점과 풀이를 볼 수 있어요.</p>
+        <Link
+          href="/session"
+          className="mt-4 inline-block rounded-xl bg-white px-5 py-2.5 font-semibold text-indigo-700 shadow-sm hover:bg-indigo-50"
+        >
+          섞어서 5문제 풀기
+        </Link>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold text-slate-900">유형별 연습</h2>
+        <p className="mt-1 text-sm text-slate-600">한 유형만 5문제 연달아 풀어요. 수치는 매번 바뀌어요.</p>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          {generators.map((g) => (
+            <li key={g.key}>
+              <Link
+                href={`/session?generator=${g.key}`}
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium text-slate-900 hover:border-indigo-400 hover:bg-indigo-50"
+              >
+                {g.title}
+                <span aria-hidden className="text-indigo-600">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold text-slate-900">단원 지도</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          평가원이 공개한 평가 영역 {subjects.length}개 과목, {areaCount}개 영역이에요. 문제가 준비된 영역부터 연습할 수 있어요.
+        </p>
+        {categories.map((category) => (
+          <div key={category} className="mt-4">
+            <h3 className="text-sm font-semibold text-slate-500">{category}</h3>
+            <ul className="mt-2 space-y-2">
+              {subjects
+                .filter((s) => s.category === category)
+                .map((s) => (
+                  <SubjectCard key={s.id} subject={s} />
+                ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+function SubjectCard({ subject }: { subject: Subject }) {
+  const ready = subject.generator_count > 0;
+  return (
+    <li>
+      <details className="group rounded-xl border border-slate-200 bg-white" open={ready}>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+          <span className="font-semibold text-slate-900">{subject.name}</span>
+          <span className="flex items-center gap-2 text-sm">
+            {ready ? (
+              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-700">
+                유형 {subject.generator_count}개
+              </span>
+            ) : (
+              <span className="text-slate-400">준비 중</span>
+            )}
+            <span aria-hidden className="text-slate-400 transition-transform group-open:rotate-90">›</span>
+          </span>
+        </summary>
+        <ul className="divide-y divide-slate-100 border-t border-slate-100">
+          {subject.areas.map((area) => (
+            <li key={area.id} className="flex items-start justify-between gap-3 px-4 py-2.5">
+              <div className="min-w-0">
+                <p className="text-[15px] font-medium text-slate-800">{area.name}</p>
+                <p className="mt-0.5 text-sm leading-5 text-slate-500">{area.elements.join(" · ")}</p>
+              </div>
+              {area.generators.length > 0 && (
+                <Link
+                  href={`/session?area_id=${area.id}`}
+                  className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                >
+                  연습
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      </details>
+    </li>
+  );
+}

@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "D2Coding", monospace;
+}
+
+body {
+  background: #f8fafc;
+  color: #0f172a;
+  word-break: keep-all;
+}

@@ -1,0 +1,17 @@
+# 기출·평가원·교육과정 원문은 저작권이 있어 저장소에 올리지 않는다(분석 기준으로만 쓴다).
+/자료/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# 환경 변수(비밀 값)
+.env
+.env.*
+!.env.example
+
+# 학습 기록 DB
+*.sqlite3
+*.db

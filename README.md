@@ -1,0 +1,85 @@
+# 임용 학습 도우미 (정보·컴퓨터)
+
+정보·컴퓨터 중등 임용 전공 시험을 짧은 세션으로 연습하는 학습 서비스.
+계산형 문제는 코드가 수치를 바꿔 출제하고 정답을 계산한다(AI를 쓰지 않는다).
+
+## 구성
+
+| 폴더 | 내용 |
+|---|---|
+| `backend/` | FastAPI. 문제 출제(`app/generators/`), 자동 채점(`app/grading.py`), 단원 지도(`data/curriculum.json`) |
+| `frontend/` | Next.js. 단원 지도 화면(`/`), 문제 풀이 세션(`/session`) |
+
+## 새 컴퓨터에서 시작하기 (Windows)
+
+1. PowerShell에서 필요한 프로그램을 설치한다. 끝나면 PowerShell을 닫고 새로 연다.
+
+   ```powershell
+   winget install -e --id Git.Git
+   winget install -e --id GitHub.cli
+   winget install -e --id OpenJS.NodeJS.LTS
+   winget install -e --id astral-sh.uv
+   winget install -e --id Anthropic.ClaudeCode
+   ```
+
+   Orca는 https://github.com/stablyai/orca 에서 받는다. Python은 `uv`가 알아서 받는다.
+
+2. GitHub에 로그인하고 저장소를 내려받는다(비공개 저장소라 로그인이 필요하다).
+
+   ```powershell
+   gh auth login
+   gh repo clone parkdonghun2/imyong-study
+   cd imyong-study
+   ```
+
+3. 패키지를 설치한다.
+
+   ```powershell
+   cd backend
+   uv sync
+   cd ../frontend
+   npm install
+   cd ..
+   ```
+
+4. API 키를 넣는다. 메모장이 열리면 `OPENAI_API_KEY=` 뒤에 키를 붙이고 저장한다.
+
+   ```powershell
+   copy backend/.env.example backend/.env
+   notepad backend/.env
+   ```
+
+5. Orca에서 `imyong-study` 폴더를 프로젝트로 추가한다.
+
+기출·평가원 원문이 든 `자료/` 폴더는 저장소에 없다. 필요하면 USB 등으로 직접 옮긴다(없어도 서비스는 실행된다).
+
+두 컴퓨터를 오갈 때는 시작 전에 `git pull`, 마친 뒤에 커밋하고 `git push` 한다.
+
+## 실행
+
+터미널 두 개에서 각각 실행한 뒤 http://localhost:3000 을 연다.
+
+```bash
+# 1) 백엔드 (http://localhost:8000, API 문서는 /docs)
+cd backend
+uv run uvicorn app.main:app --reload --port 8000
+
+# 2) 화면
+cd frontend
+npm run dev
+```
+
+## 테스트
+
+```bash
+cd backend
+uv run pytest
+```
+
+`tests/test_exam_2027.py` 는 2027학년도 기출 5문항의 수치를 넣어 계산 코드를 검증한다.
+
+## 문제 유형 추가
+
+1. `backend/app/generators/` 에 모듈을 만든다(`KEY`, `TITLE`, `AREA_ID`, `generate(seed)`).
+2. `backend/app/generators/__init__.py` 의 `MODULES` 에 넣는다.
+3. `AREA_ID` 는 `data/curriculum.json` 의 영역 id 와 맞춘다. 화면의 단원 지도에 자동으로 붙는다.
