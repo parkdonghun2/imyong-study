@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import curriculum, generators, grading
+from . import curriculum, generators, grading, records
 
 app = FastAPI(title="임용 학습 도우미 API", version="0.1.0")
 
@@ -22,6 +22,7 @@ MAX_SEED = 2**31
 class SessionRequest(BaseModel):
     generator: str | None = None  # 문제 유형 하나만 연습
     area_id: str | None = None    # 영역 하나만 연습
+    review: bool = False          # 틀린 문제 복습(유형·영역은 보지 않는다)
     count: int = Field(default=5, ge=1, le=10)
 
 
@@ -57,6 +58,11 @@ def _pick_keys(req: SessionRequest) -> list[str]:
 @app.post("/api/sessions")
 def create_session(req: SessionRequest) -> dict:
     """짧은 학습 세션 하나를 만든다. 여러 유형이면 골고루 섞는다."""
+    if req.review:
+        wrong = records.to_review()[:req.count]
+        if not wrong:
+            raise HTTPException(404, "복습할 문제가 없어요. 틀린 문제가 생기면 여기에 모여요.")
+        return {"problems": [generators.generate(key, seed).public() for key, seed in wrong]}
     keys = _pick_keys(req)
     rng = random.Random(secrets.randbits(64))
     rng.shuffle(keys)
@@ -77,4 +83,12 @@ def grade(req: GradeRequest) -> dict:
     if req.generator not in generators.REGISTRY:
         raise HTTPException(404, "없는 문제 유형입니다.")
     problem = generators.generate(req.generator, req.seed)
-    return grading.grade(problem, req.answers)
+    result = grading.grade(problem, req.answers)
+    records.add(req.generator, req.seed, result)
+    return result
+
+
+@app.get("/api/stats")
+def get_stats() -> dict:
+    """연속 학습일, 오늘 푼 문제 수, 복습할 문제 수."""
+    return records.stats()

@@ -1,0 +1,84 @@
+"""풀이 기록. 채점할 때마다 한 줄씩 남겨 틀린 문제 복습과 연속 학습일에 쓴다.
+
+문제 내용은 저장하지 않는다. (generator, seed) 로 다시 만들 수 있기 때문이다.
+그래서 생성기의 수치 뽑는 방식을 바꾸면 옛 기록의 seed 는 다른 문제가 된다.
+로그인 없이 한 사람이 쓰는 것을 전제로 하고, 날짜는 이 컴퓨터의 현지 날짜를 따른다.
+"""
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+from . import generators
+
+DB_PATH = Path(__file__).resolve().parent.parent / "data" / "study.sqlite3"
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    generator TEXT NOT NULL,
+    seed INTEGER NOT NULL,
+    correct INTEGER NOT NULL,
+    correct_count INTEGER NOT NULL,
+    total_count INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+)
+"""
+
+
+@contextmanager
+def _connect() -> Iterator[sqlite3.Connection]:
+    con = sqlite3.connect(DB_PATH)
+    try:
+        con.execute(_SCHEMA)
+        with con:  # 오류가 없으면 저장하고, 있으면 되돌린다
+            yield con
+    finally:
+        con.close()
+
+
+def add(generator: str, seed: int, result: dict, now: datetime | None = None) -> None:
+    now = now or datetime.now()
+    with _connect() as con:
+        con.execute(
+            "INSERT INTO attempts (generator, seed, correct, correct_count, total_count, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (generator, seed, int(result["correct"]), result["correct_count"], result["total_count"],
+             now.isoformat(timespec="seconds")),
+        )
+
+
+def to_review() -> list[tuple[str, int]]:
+    """마지막으로 풀었을 때 틀린 문제들. 틀린 지 오래된 것부터 돌려준다."""
+    with _connect() as con:
+        rows = con.execute(
+            "SELECT generator, seed FROM attempts"
+            " WHERE id IN (SELECT MAX(id) FROM attempts GROUP BY generator, seed) AND correct = 0"
+            " ORDER BY id"
+        ).fetchall()
+    return [(g, s) for g, s in rows if g in generators.REGISTRY]  # 없어진 유형은 뺀다
+
+
+def _streak(days: set[date], today: date) -> int:
+    """오늘까지 이어진 학습일 수. 오늘 아직 안 풀었으면 어제까지 이어진 날을 센다."""
+    day = today if today in days else today - timedelta(days=1)
+    count = 0
+    while day in days:
+        count += 1
+        day -= timedelta(days=1)
+    return count
+
+
+def stats(today: date | None = None) -> dict:
+    today = today or date.today()
+    with _connect() as con:
+        per_day = {date.fromisoformat(d): n for d, n in con.execute(
+            "SELECT substr(created_at, 1, 10), COUNT(*) FROM attempts GROUP BY 1")}
+    return {
+        "streak_days": _streak(set(per_day), today),
+        "today_count": per_day.get(today, 0),
+        "review_count": len(to_review()),
+    }

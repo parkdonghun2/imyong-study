@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getCurriculum, type Curriculum, type Subject } from "@/lib/api";
+import { getCurriculum, getStats, type Curriculum, type Stats, type Subject } from "@/lib/api";
 
 type State =
   | { status: "loading" }
@@ -11,12 +11,17 @@ type State =
 
 export default function LearningPath() {
   const [state, setState] = useState<State>({ status: "loading" });
+  const [stats, setStats] = useState<Stats | null>(null);
 
   useEffect(() => {
     let ignore = false;
     getCurriculum()
       .then((data) => !ignore && setState({ status: "ready", data }))
       .catch((e: Error) => !ignore && setState({ status: "error", message: e.message }));
+    // 기록을 못 읽어도 연습은 할 수 있으므로 오류를 띄우지 않고 기록 부분만 숨긴다.
+    getStats()
+      .then((s) => !ignore && setStats(s))
+      .catch(() => !ignore && setStats(null));
     return () => {
       ignore = true;
     };
@@ -39,12 +44,28 @@ export default function LearningPath() {
       <section className="rounded-2xl bg-indigo-600 px-6 py-6 text-white shadow-sm">
         <h1 className="text-2xl font-bold">오늘의 연습</h1>
         <p className="mt-2 text-indigo-100">여러 유형을 섞은 5문제예요. 풀자마자 채점과 풀이를 볼 수 있어요.</p>
-        <Link
-          href="/session"
-          className="mt-4 inline-block rounded-xl bg-white px-5 py-2.5 font-semibold text-indigo-700 shadow-sm hover:bg-indigo-50"
-        >
-          섞어서 5문제 풀기
-        </Link>
+        {stats && (
+          <p className="mt-3 text-sm font-medium">
+            {stats.streak_days > 0 ? `${stats.streak_days}일 연속 학습 중` : "오늘부터 연속 학습을 시작해 보세요"} · 오늘{" "}
+            {stats.today_count}문제 풀었어요
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link
+            href="/session"
+            className="rounded-xl bg-white px-5 py-2.5 font-semibold text-indigo-700 shadow-sm hover:bg-indigo-50"
+          >
+            섞어서 5문제 풀기
+          </Link>
+          {stats && stats.review_count > 0 && (
+            <Link
+              href="/session?review=1"
+              className="rounded-xl border border-indigo-300 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700"
+            >
+              틀린 문제 복습 ({stats.review_count})
+            </Link>
+          )}
+        </div>
       </section>
 
       <section>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { createSession, gradeProblem, type Field, type GradeResult, type Problem } from "@/lib/api";
 import Blocks from "./Blocks";
@@ -11,11 +11,21 @@ type Load =
   | { status: "error"; message: string }
   | { status: "ready"; problems: Problem[] };
 
-/** 학습 세션 하나: 문제 → 채점과 풀이 → 다음 문제 → … → 결과. */
+/**
+ * Next.js 는 화면을 떠나도 상태를 남겨 둔다(cacheComponents). 그대로 두면 다시 들어왔을 때 지난 세션의
+ * 진행 상태에 새 문제가 섞이므로, 링크로 들어올 때마다 key 를 바꿔 새로 시작한다. 뒤로 가기는 이어서 푼다.
+ */
 export default function SessionRunner() {
+  const { bfcacheId } = useRouter();
+  return <Session key={bfcacheId} />;
+}
+
+/** 학습 세션 하나: 문제 → 채점과 풀이 → 다음 문제 → … → 결과. */
+function Session() {
   const params = useSearchParams();
   const generator = params.get("generator") ?? undefined;
   const areaId = params.get("area_id") ?? undefined;
+  const review = params.get("review") === "1";
 
   const [round, setRound] = useState(0); // "다시 하기"를 누르면 새 문제를 받아 온다
   const [load, setLoad] = useState<Load>({ status: "loading" });
@@ -28,13 +38,14 @@ export default function SessionRunner() {
 
   useEffect(() => {
     let ignore = false;
-    createSession({ generator, area_id: areaId })
-      .then(({ problems }) => !ignore && setLoad({ status: "ready", problems }))
-      .catch((e: Error) => !ignore && setLoad({ status: "error", message: e.message }));
+    createSession({ generator, area_id: areaId, review })
+      // 뒤로 가기로 돌아오면 이 effect 가 다시 실행된다. 풀던 문제가 있으면 바꾸지 않는다.
+      .then(({ problems }) => !ignore && setLoad((prev) => (prev.status === "ready" ? prev : { status: "ready", problems })))
+      .catch((e: Error) => !ignore && setLoad((prev) => (prev.status === "ready" ? prev : { status: "error", message: e.message })));
     return () => {
       ignore = true;
     };
-  }, [generator, areaId, round]);
+  }, [generator, areaId, review, round]);
 
   function restart() {
     setLoad({ status: "loading" });
@@ -60,7 +71,7 @@ export default function SessionRunner() {
     );
 
   const { problems } = load;
-  if (index >= problems.length) return <Summary problems={problems} history={history} onRestart={restart} />;
+  if (index >= problems.length) return <Summary problems={problems} history={history} review={review} onRestart={restart} />;
 
   const problem = problems[index];
   const isLast = index === problems.length - 1;
@@ -270,7 +281,17 @@ function AnswerInput({
   );
 }
 
-function Summary({ problems, history, onRestart }: { problems: Problem[]; history: GradeResult[]; onRestart: () => void }) {
+function Summary({
+  problems,
+  history,
+  review,
+  onRestart,
+}: {
+  problems: Problem[];
+  history: GradeResult[];
+  review: boolean;
+  onRestart: () => void;
+}) {
   const perfect = history.filter((r) => r.correct).length;
   const right = history.reduce((n, r) => n + r.correct_count, 0);
   const total = history.reduce((n, r) => n + r.total_count, 0);
@@ -306,7 +327,7 @@ function Summary({ problems, history, onRestart }: { problems: Problem[]; histor
           onClick={onRestart}
           className="rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700"
         >
-          새 문제로 다시 하기
+          {review ? "남은 문제 복습하기" : "새 문제로 다시 하기"}
         </button>
         <Link href="/" className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-semibold text-slate-800 hover:bg-slate-50">
           처음으로

@@ -81,7 +81,13 @@ export function getCurriculum() {
   return request<Curriculum>("/api/curriculum");
 }
 
-export function createSession(options: { generator?: string; area_id?: string; count?: number }) {
+export type Stats = { streak_days: number; today_count: number; review_count: number };
+
+export function getStats() {
+  return request<Stats>("/api/stats");
+}
+
+export function createSession(options: { generator?: string; area_id?: string; review?: boolean; count?: number }) {
   return request<{ problems: Problem[] }>("/api/sessions", {
     method: "POST",
     body: JSON.stringify({ count: 5, ...options }),
