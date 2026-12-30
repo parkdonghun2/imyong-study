@@ -1,6 +1,6 @@
 @echo off
 rem Starts the backend and the frontend in two minimized windows, then opens the browser.
-rem To stop the app, close the two minimized windows (imyong-backend and npm run dev).
+rem To stop the app, close the two minimized windows (imyong-backend and next-server).
 netstat -ano | findstr /r /c:":8000 .*LISTENING" >nul || start "imyong-backend" /min /d "%~dp0backend" cmd /k uv run uvicorn app.main:app --reload --port 8000
 netstat -ano | findstr /r /c:":3000 .*LISTENING" >nul || start "imyong-frontend" /min /d "%~dp0frontend" cmd /k npm run dev
 echo Starting... the browser will open when the app is ready.

@@ -61,7 +61,7 @@
 ## 실행
 
 `앱켜기.cmd` 를 더블클릭하면 둘 다 켜지고 브라우저가 열린다.
-끌 때는 작업 표시줄에 최소화된 검은 창 두 개(`imyong-backend`, `npm run dev`)를 닫는다.
+끌 때는 작업 표시줄에 최소화된 검은 창 두 개(`imyong-backend`, `next-server`)를 닫는다.
 
 직접 켜려면 터미널 두 개에서 각각 실행한 뒤 http://localhost:3000 을 연다.
 
