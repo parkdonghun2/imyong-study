@@ -40,6 +40,7 @@ class Problem:
     fields: list[AnswerField]
     solution: list[dict] = field(default_factory=list)
     concept_id: str | None = None  # 틀렸을 때 돌아가 볼 개념(data/concepts.json 의 id)
+    concept_part: str | None = None  # 그 개념 안의 어느 부분인지
 
     @property
     def id(self) -> str:
@@ -54,6 +55,7 @@ class Problem:
             "title": self.title,
             "area_id": self.area_id,
             "concept_id": self.concept_id,
+            "concept_part": self.concept_part,
             "blocks": self.blocks,
             "fields": [f.public() for f in self.fields],
         }

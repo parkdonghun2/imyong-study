@@ -11,10 +11,11 @@ import tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from app import concepts  # noqa: E402
 from app.c_tracer import trace  # noqa: E402
-from app.generators import c_loops  # noqa: E402
+from app.generators import c_loops, c_loops_drill  # noqa: E402
 
-codes = [b["code"] for c in concepts.load().values() for p in c["parts"] for b in p["blocks"] if b["type"] == "trace"]
+codes = [p["code"] for c in concepts.load().values() for p in c["parts"]]
 codes += [c_loops.make_code(t, seed)[0] for t in (c_loops.EASY, c_loops.HARD) for seed in range(400)]
+codes += [c_loops_drill.make_code(seed)[1] for seed in range(1500)]
 codes = list(dict.fromkeys(codes))
 
 source = ["#include <stdio.h>"]

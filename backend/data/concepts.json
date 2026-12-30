@@ -1,45 +1,64 @@
 [
   {
     "id": "c-loops",
-    "title": "C 반복문과 조건문",
-    "summary": "for, while, switch, break를 한 줄씩 따라가며 실행 결과를 쓴다",
+    "title": "C 조건문과 반복문",
+    "summary": "if, switch, while, do-while, for를 하나씩 떠올리고 바로 문제로 확인한다",
     "why": "2023학년도에는 중첩된 for 문이 출력하는 모양을, 2026학년도에는 switch 문에서 break가 빠졌을 때의 출력을 물었다. 정렬이나 배열을 다루는 문항도 반복문을 따라갈 수 있어야 풀린다.",
+    "book": "전공자의 첫 C 언어 프로그래밍",
     "parts": [
       {
-        "title": "1. for 문의 순서",
-        "blocks": [
-          {"type": "text", "text": "for (초기식; 조건식; 증감식) 은 초기식을 한 번만 실행한다. 그다음부터 조건 확인 → 본문 → 증감식을 되풀이하고, 조건이 거짓이 되면 끝난다."},
-          {"type": "trace", "code": ["#include <stdio.h>", "", "int main(void) {", "    int i, sum = 0;", "    for (i = 1; i <= 3; i++)", "        sum += i;", "    printf(\"%d %d\", i, sum);", "    return 0;", "}"]},
-          {"type": "list", "title": "여기서 확인할 것", "items": ["반복이 끝났을 때 i는 3이 아니라 4이다. 조건을 거짓으로 만든 값이 남기 때문이다.", "sum += i 는 sum = sum + i 와 같다."]}
-        ]
+        "id": "if", "title": "if", "book": "4.2 (152쪽)",
+        "syntax": ["if (조건) {", "    참일 때 실행", "} else {", "    거짓일 때 실행", "}"],
+        "read": "조건이 참이면 위, 그렇지 않으면(else) 아래를 실행한다.",
+        "watch": ["else if 는 위에서부터 확인하다가 처음 참인 곳 하나만 실행한다.", "= 는 값을 넣는 것이고 == 는 같은지 비교하는 것이다.", "a % b 는 나머지, 정수끼리의 a / b 는 소수점 아래를 버린 몫이다."],
+        "code": ["#include <stdio.h>", "", "int main(void) {", "    int s = 85;", "    if (s >= 90)", "        printf(\"A\");", "    else if (s >= 80)", "        printf(\"B\");", "    else if (s >= 70)", "        printf(\"C\");", "    return 0;", "}"]
       },
       {
-        "title": "2. while 문과 정수 나눗셈",
-        "blocks": [
-          {"type": "text", "text": "while 문은 조건이 참인 동안 본문을 되풀이한다. 정수끼리 나누면(/) 소수점 아래를 버리고, %는 나머지를 구한다."},
-          {"type": "trace", "code": ["#include <stdio.h>", "", "int main(void) {", "    int n = 13;", "    while (n > 0) {", "        printf(\"%d\", n % 2);", "        n = n / 2;", "    }", "    return 0;", "}"]},
-          {"type": "list", "title": "여기서 확인할 것", "items": ["do-while 문은 본문을 먼저 실행하고 조건을 나중에 확인한다. 그래서 조건이 처음부터 거짓이어도 본문을 한 번은 실행한다."]}
-        ]
+        "id": "switch", "title": "switch", "book": "4.3 (172쪽)",
+        "syntax": ["switch (식) {", "    case 값1:", "        문장", "        break;", "    default:", "        맞는 값이 없을 때", "}"],
+        "read": "식의 값과 같은 case로 건너뛴 뒤, break를 만날 때까지 아래로 계속 실행한다.",
+        "watch": ["break가 없으면 다음 case의 문장까지 실행한다.", "맞는 case가 없으면 default로 간다."],
+        "code": ["#include <stdio.h>", "", "int main(void) {", "    int x = 2;", "    switch (x) {", "        case 1:", "            printf(\"1 \");", "        case 2:", "            printf(\"2 \");", "        case 3:", "            printf(\"3 \");", "            break;", "        default:", "            printf(\"0 \");", "    }", "    return 0;", "}"]
       },
       {
-        "title": "3. 반복문 안의 반복문",
-        "blocks": [
-          {"type": "text", "text": "바깥 반복이 한 번 돌 때마다 안쪽 반복은 처음부터 끝까지 다시 돈다. 줄바꿈이 어느 반복문에 속하는지를 먼저 찾으면 출력 모양이 보인다."},
-          {"type": "trace", "code": ["#include <stdio.h>", "", "int main(void) {", "    int i, j;", "    for (i = 1; i <= 3; i++) {", "        for (j = 1; j <= i; j++)", "            printf(\"%d\", j);", "        printf(\"\\n\");", "    }", "    return 0;", "}"]}
-        ]
+        "id": "while", "title": "while", "book": "5.2 (188쪽)",
+        "syntax": ["while (조건) {", "    본문", "}"],
+        "read": "조건이 참인 동안 본문을 반복한다. 거짓이 되면 끝난다.",
+        "watch": ["순서는 조건 확인 → 본문이다. 처음부터 거짓이면 본문을 한 번도 실행하지 않는다.", "while은 '그렇지 않으면'이 아니라 '~하는 동안'이라는 뜻이다. '그렇지 않으면'은 else이다.", "본문이 끝날 때마다 바뀐 값으로 조건을 다시 확인한다."],
+        "code": ["#include <stdio.h>", "", "int main(void) {", "    int n = 13;", "    while (n > 0) {", "        printf(\"%d\", n % 2);", "        n = n / 2;", "    }", "    return 0;", "}"]
       },
       {
-        "title": "4. switch, break, continue",
-        "blocks": [
-          {"type": "text", "text": "switch 문은 값이 맞는 case로 건너뛴 뒤, break를 만날 때까지 아래로 계속 실행한다. 다음 case의 문장도 가리지 않고 실행한다."},
-          {"type": "trace", "code": ["#include <stdio.h>", "", "int main(void) {", "    int x = 2;", "    switch (x) {", "        case 1:", "            printf(\"1 \");", "        case 2:", "            printf(\"2 \");", "        case 3:", "            printf(\"3 \");", "            break;", "        default:", "            printf(\"0 \");", "    }", "    return 0;", "}"]},
-          {"type": "text", "text": "반복문에서 break는 반복을 끝내고, continue는 남은 본문만 건너뛰고 다음 반복으로 간다."},
-          {"type": "trace", "code": ["#include <stdio.h>", "", "int main(void) {", "    int i;", "    for (i = 1; i <= 5; i++) {", "        if (i == 2)", "            continue;", "        if (i == 4)", "            break;", "        printf(\"%d \", i);", "    }", "    return 0;", "}"]}
-        ]
+        "id": "do-while", "title": "do-while", "book": "5.3 (194쪽)",
+        "syntax": ["do {", "    본문", "} while (조건);"],
+        "read": "일단 본문을 한 번 실행하고, 조건이 참인 동안 다시 반복한다.",
+        "watch": ["순서는 본문 → 조건 확인이다. 그래서 적어도 한 번은 실행한다.", "멈추는 규칙은 while과 같다. 거짓이면 바로 끝난다.", "while (조건) 뒤에 세미콜론(;)을 붙인다."],
+        "code": ["#include <stdio.h>", "", "int main(void) {", "    int a = 5, b = 5;", "    while (a > 9) {", "        a = a + 1;", "    }", "    do {", "        b = b + 1;", "    } while (b > 9);", "    printf(\"%d %d\", a, b);", "    return 0;", "}"]
+      },
+      {
+        "id": "for", "title": "for", "book": "5.4 (198쪽)",
+        "syntax": ["for (초기식; 조건식; 증감식) {", "    본문", "}"],
+        "read": "초기식은 한 번만 실행하고, 조건 확인 → 본문 → 증감식을 되풀이한다.",
+        "watch": ["증감식은 본문이 끝난 뒤에 실행한다.", "반복이 끝났을 때 i는 마지막에 쓴 값이 아니라 조건을 거짓으로 만든 값이다.", "sum += i 는 sum = sum + i 와 같다."],
+        "code": ["#include <stdio.h>", "", "int main(void) {", "    int i, sum = 0;", "    for (i = 1; i <= 3; i++)", "        sum += i;", "    printf(\"%d %d\", i, sum);", "    return 0;", "}"]
+      },
+      {
+        "id": "jump", "title": "break와 continue", "book": "5.5 분기문 (206쪽), 5.6 무한 반복문 (211쪽)",
+        "syntax": ["break;       // 반복을 끝낸다", "continue;    // 이번 차례의 남은 본문만 건너뛴다"],
+        "read": "break는 반복문을 빠져나가고, continue는 다음 차례로 넘어간다.",
+        "watch": ["for 문에서 continue를 만나면 증감식을 실행한다. break를 만나면 증감식을 실행하지 않는다.", "break는 가장 가까운 반복문이나 switch 하나만 빠져나간다.", "while (1) 은 조건이 늘 참이라 break가 있어야 끝난다."],
+        "code": ["#include <stdio.h>", "", "int main(void) {", "    int i;", "    for (i = 1; i <= 5; i++) {", "        if (i == 2)", "            continue;", "        if (i == 4)", "            break;", "        printf(\"%d \", i);", "    }", "    return 0;", "}"]
+      },
+      {
+        "id": "nested", "title": "중첩 반복문", "book": "5.7 (215쪽)",
+        "syntax": ["for (i = 0; i < 줄 수; i++) {", "    for (j = 0; j < 칸 수; j++)", "        한 칸 출력", "    줄바꿈", "}"],
+        "read": "바깥 반복이 한 번 돌 때마다 안쪽 반복은 처음부터 끝까지 다시 돈다.",
+        "watch": ["줄바꿈이 어느 반복문에 속하는지 먼저 찾으면 출력 모양이 보인다.", "안쪽 조건에 i가 있으면 줄마다 길이가 달라진다."],
+        "code": ["#include <stdio.h>", "", "int main(void) {", "    int i, j;", "    for (i = 1; i <= 3; i++) {", "        for (j = 1; j <= i; j++)", "            printf(\"%d\", j);", "        printf(\"\\n\");", "    }", "    return 0;", "}"]
       }
     ],
+    "drill": "c_loops_drill",
     "practice": [
-      {"generator": "c_loops_easy", "label": "쉬운 문제로 확인하기"},
+      {"generator": "c_loops_easy", "label": "기초 5문제 섞어 풀기"},
       {"generator": "c_loops_hard", "label": "기출 수준 풀어 보기"}
     ]
   }

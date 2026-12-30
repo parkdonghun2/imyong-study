@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from app import concepts, generators, grading
 from app.c_tracer import Unsupported, trace
-from app.generators import c_loops
+from app.generators import c_loops, c_loops_drill
 from app.generators.base import AnswerField
 from app.main import app
 
@@ -52,7 +52,7 @@ def test_output_answers():
 
 
 def test_problems_print_something_and_stay_short():
-    for key in ("c_loops_easy", "c_loops_hard"):
+    for key in ("c_loops_drill", "c_loops_easy", "c_loops_hard"):
         for seed in range(300):
             p = generators.generate(key, seed)
             steps = next(b for b in p.solution if b["type"] == "trace")["steps"]
@@ -62,7 +62,21 @@ def test_problems_print_something_and_stay_short():
 
 def test_concept_api():
     c = client.get("/api/concepts/c-loops").json()
-    assert [p["generator"] for p in c["practice"]] == ["c_loops_easy", "c_loops_hard"]
-    assert sum(b["type"] == "trace" and len(b["steps"]) > 3 for p in c["parts"] for b in p["blocks"]) == 5
+    assert [p["id"] for p in c["parts"]] == list(c_loops_drill.TOPICS)
+    assert all(len(p["steps"]) > 2 for p in c["parts"])
+    assert {p["generator"] for p in c["practice"]} | {c["drill"]} <= set(generators.REGISTRY)
     assert client.get("/api/concepts").json()["concepts"][0]["id"] == "c-loops"
     assert client.get("/api/concepts/nope").status_code == 404
+
+
+@pytest.mark.parametrize("topic", c_loops_drill.TOPICS)
+def test_topic_session_has_only_that_topic(topic):
+    body = {"generator": "c_loops_drill", "topic": topic}
+    problems = client.post("/api/sessions", json=body).json()["problems"]
+    assert [p["concept_part"] for p in problems] == [topic] * 3
+    assert [p["seed"] // 7 % 3 for p in problems] == [0, 1, 2]  # 쉬운 것부터
+
+
+def test_unknown_topic():
+    for body in ({"generator": "c_loops_drill", "topic": "x"}, {"generator": "cpm", "topic": "if"}, {"topic": "if"}):
+        assert client.post("/api/sessions", json=body).status_code == 404

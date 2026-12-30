@@ -33,6 +33,7 @@ function Session() {
   const params = useSearchParams();
   const generator = params.get("generator") ?? undefined;
   const areaId = params.get("area_id") ?? undefined;
+  const topic = params.get("topic") ?? undefined;
   const picked = params.get("problems") ?? ""; // 고른 문제들. 예: "cpm:7,huffman:3"
 
   const [round, setRound] = useState(0); // "다시 하기"를 누르면 새 문제를 받아 온다
@@ -46,14 +47,14 @@ function Session() {
 
   useEffect(() => {
     let ignore = false;
-    createSession({ generator, area_id: areaId, problems: parsePicked(picked) })
+    createSession({ generator, area_id: areaId, topic, problems: parsePicked(picked) })
       // 뒤로 가기로 돌아오면 이 effect 가 다시 실행된다. 풀던 문제가 있으면 바꾸지 않는다.
       .then(({ problems }) => !ignore && setLoad((prev) => (prev.status === "ready" ? prev : { status: "ready", problems })))
       .catch((e: Error) => !ignore && setLoad((prev) => (prev.status === "ready" ? prev : { status: "error", message: e.message })));
     return () => {
       ignore = true;
     };
-  }, [generator, areaId, picked, round]);
+  }, [generator, areaId, topic, picked, round]);
 
   function restart() {
     setLoad({ status: "loading" });
@@ -79,7 +80,7 @@ function Session() {
     );
 
   const { problems } = load;
-  if (index >= problems.length) return <Summary problems={problems} history={history} picked={picked !== ""} onRestart={restart} />;
+  if (index >= problems.length) return <Summary problems={problems} history={history} picked={picked !== ""} conceptUrl={topic ? `/concept?id=${problems[0].concept_id}&part=${topic}` : null} onRestart={restart} />;
 
   const problem = problems[index];
   const isLast = index === problems.length - 1;
@@ -188,7 +189,7 @@ function Session() {
           </div>
           <div className="mt-4 flex items-center justify-end gap-4">
             {!result.correct && problem.concept_id && (
-              <Link href={`/concept?id=${problem.concept_id}`} className="font-semibold text-indigo-700 hover:underline">
+              <Link href={`/concept?id=${problem.concept_id}${problem.concept_part ? `&part=${problem.concept_part}` : ""}`} className="font-semibold text-indigo-700 hover:underline">
                 개념 다시 보기
               </Link>
             )}
@@ -311,11 +312,13 @@ function Summary({
   problems,
   history,
   picked,
+  conceptUrl,
   onRestart,
 }: {
   problems: Problem[];
   history: GradeResult[];
   picked: boolean;
+  conceptUrl: string | null; // 개념 하나를 연습했으면 보던 곳으로 돌아가게 한다
   onRestart: () => void;
 }) {
   const perfect = history.filter((r) => r.correct).length;
@@ -355,6 +358,11 @@ function Summary({
         >
           {picked ? "같은 문제 다시 풀기" : "새 문제로 다시 하기"}
         </button>
+        {conceptUrl && (
+          <Link href={conceptUrl} className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-semibold text-slate-800 hover:bg-slate-50">
+            개념으로 돌아가기
+          </Link>
+        )}
         {(picked || perfect < problems.length) && (
           <Link href="/review" className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-semibold text-slate-800 hover:bg-slate-50">
             틀린 문제 보기

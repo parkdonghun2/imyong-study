@@ -27,6 +27,7 @@ class ProblemRef(BaseModel):
 class SessionRequest(BaseModel):
     generator: str | None = None  # 문제 유형 하나만 연습
     area_id: str | None = None    # 영역 하나만 연습
+    topic: str | None = None      # 유형 안의 주제 하나만 연습(주제가 있는 유형만)
     problems: list[ProblemRef] | None = Field(default=None, min_length=1, max_length=10)  # 고른 문제를 그대로 다시 낸다
     count: int = Field(default=5, ge=1, le=10)
 
@@ -72,6 +73,11 @@ def create_session(req: SessionRequest) -> dict:
             raise HTTPException(404, "없는 문제 유형입니다.")
         return {"problems": [generators.generate(p.generator, p.seed).public() for p in req.problems]}
     keys = _pick_keys(req)
+    if req.topic:
+        module = generators.REGISTRY[keys[0]]
+        if not req.generator or req.topic not in getattr(module, "TOPICS", {}):
+            raise HTTPException(404, "없는 주제입니다.")
+        return {"problems": [module.generate(s).public() for s in module.topic_seeds(req.topic, secrets.randbelow)]}
     rng = random.Random(secrets.randbits(64))
     rng.shuffle(keys)
     problems = [generators.generate(keys[i % len(keys)], secrets.randbelow(MAX_SEED)).public()

@@ -25,6 +25,7 @@ export type Problem = {
   title: string;
   area_id: string;
   concept_id: string | null;
+  concept_part: string | null;
   blocks: Block[];
   fields: Field[];
 };
@@ -72,10 +73,23 @@ export type Essay = { id: string; title: string; area_id: string; question: stri
 
 export type ConceptInfo = { id: string; title: string; summary: string };
 
+export type ConceptPart = {
+  id: string;
+  title: string;
+  book: string;
+  syntax: string;
+  read: string;
+  watch: string[];
+  code: string;
+  steps: TraceStep[];
+};
+
 export type Concept = ConceptInfo & {
   why: string;
-  parts: { title: string; blocks: Block[] }[];
-  practice: { generator: string; label: string; title: string }[];
+  book: string;
+  parts: ConceptPart[];
+  drill: string; // 개념 하나만 연습하는 문제 유형. parts 의 id 를 주제로 받는다
+  practice: { generator: string; label: string }[];
 };
 
 export type AiStatus = { ready: boolean; reason: string; spent_today_usd: number; daily_limit_usd: number };
@@ -140,7 +154,7 @@ export function getReview() {
   return request<{ items: ReviewItem[] }>("/api/review");
 }
 
-export function createSession(options: { generator?: string; area_id?: string; problems?: ProblemRef[]; count?: number }) {
+export function createSession(options: { generator?: string; area_id?: string; topic?: string; problems?: ProblemRef[]; count?: number }) {
   return request<{ problems: Problem[] }>("/api/sessions", {
     method: "POST",
     body: JSON.stringify({ count: 5, ...options }),
