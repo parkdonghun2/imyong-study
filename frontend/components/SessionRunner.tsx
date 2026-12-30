@@ -20,12 +20,20 @@ export default function SessionRunner() {
   return <Session key={bfcacheId} />;
 }
 
+function parsePicked(picked: string) {
+  if (!picked) return undefined;
+  return picked.split(",").map((p) => {
+    const [generator, seed] = p.split(":");
+    return { generator, seed: Number(seed) };
+  });
+}
+
 /** 학습 세션 하나: 문제 → 채점과 풀이 → 다음 문제 → … → 결과. */
 function Session() {
   const params = useSearchParams();
   const generator = params.get("generator") ?? undefined;
   const areaId = params.get("area_id") ?? undefined;
-  const review = params.get("review") === "1";
+  const picked = params.get("problems") ?? ""; // 고른 문제들. 예: "cpm:7,huffman:3"
 
   const [round, setRound] = useState(0); // "다시 하기"를 누르면 새 문제를 받아 온다
   const [load, setLoad] = useState<Load>({ status: "loading" });
@@ -38,14 +46,14 @@ function Session() {
 
   useEffect(() => {
     let ignore = false;
-    createSession({ generator, area_id: areaId, review })
+    createSession({ generator, area_id: areaId, problems: parsePicked(picked) })
       // 뒤로 가기로 돌아오면 이 effect 가 다시 실행된다. 풀던 문제가 있으면 바꾸지 않는다.
       .then(({ problems }) => !ignore && setLoad((prev) => (prev.status === "ready" ? prev : { status: "ready", problems })))
       .catch((e: Error) => !ignore && setLoad((prev) => (prev.status === "ready" ? prev : { status: "error", message: e.message })));
     return () => {
       ignore = true;
     };
-  }, [generator, areaId, review, round]);
+  }, [generator, areaId, picked, round]);
 
   function restart() {
     setLoad({ status: "loading" });
@@ -71,7 +79,7 @@ function Session() {
     );
 
   const { problems } = load;
-  if (index >= problems.length) return <Summary problems={problems} history={history} review={review} onRestart={restart} />;
+  if (index >= problems.length) return <Summary problems={problems} history={history} picked={picked !== ""} onRestart={restart} />;
 
   const problem = problems[index];
   const isLast = index === problems.length - 1;
@@ -302,12 +310,12 @@ function AnswerInput({
 function Summary({
   problems,
   history,
-  review,
+  picked,
   onRestart,
 }: {
   problems: Problem[];
   history: GradeResult[];
-  review: boolean;
+  picked: boolean;
   onRestart: () => void;
 }) {
   const perfect = history.filter((r) => r.correct).length;
@@ -339,14 +347,19 @@ function Summary({
         })}
       </ol>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <button
           type="button"
           onClick={onRestart}
           className="rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700"
         >
-          {review ? "남은 문제 복습하기" : "새 문제로 다시 하기"}
+          {picked ? "같은 문제 다시 풀기" : "새 문제로 다시 하기"}
         </button>
+        {(picked || perfect < problems.length) && (
+          <Link href="/review" className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-semibold text-slate-800 hover:bg-slate-50">
+            틀린 문제 보기
+          </Link>
+        )}
         <Link href="/" className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-semibold text-slate-800 hover:bg-slate-50">
           처음으로
         </Link>

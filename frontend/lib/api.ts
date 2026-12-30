@@ -132,7 +132,15 @@ export function getStats() {
   return request<Stats>("/api/stats");
 }
 
-export function createSession(options: { generator?: string; area_id?: string; review?: boolean; count?: number }) {
+export type ProblemRef = { generator: string; seed: number };
+
+export type ReviewItem = ProblemRef & { solved: boolean; last_at: string; wrong_count: number; problem: Problem };
+
+export function getReview() {
+  return request<{ items: ReviewItem[] }>("/api/review");
+}
+
+export function createSession(options: { generator?: string; area_id?: string; problems?: ProblemRef[]; count?: number }) {
   return request<{ problems: Problem[] }>("/api/sessions", {
     method: "POST",
     body: JSON.stringify({ count: 5, ...options }),

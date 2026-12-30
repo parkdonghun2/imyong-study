@@ -19,10 +19,15 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], a
 MAX_SEED = 2**31
 
 
+class ProblemRef(BaseModel):
+    generator: str
+    seed: int = Field(ge=0, lt=MAX_SEED)
+
+
 class SessionRequest(BaseModel):
     generator: str | None = None  # 문제 유형 하나만 연습
     area_id: str | None = None    # 영역 하나만 연습
-    review: bool = False          # 틀린 문제 복습(유형·영역은 보지 않는다)
+    problems: list[ProblemRef] | None = Field(default=None, min_length=1, max_length=10)  # 고른 문제를 그대로 다시 낸다
     count: int = Field(default=5, ge=1, le=10)
 
 
@@ -62,11 +67,10 @@ def _pick_keys(req: SessionRequest) -> list[str]:
 @app.post("/api/sessions")
 def create_session(req: SessionRequest) -> dict:
     """짧은 학습 세션 하나를 만든다. 여러 유형이면 골고루 섞는다."""
-    if req.review:
-        wrong = records.to_review()[:req.count]
-        if not wrong:
-            raise HTTPException(404, "복습할 문제가 없어요. 틀린 문제가 생기면 여기에 모여요.")
-        return {"problems": [generators.generate(key, seed).public() for key, seed in wrong]}
+    if req.problems:
+        if any(p.generator not in generators.REGISTRY for p in req.problems):
+            raise HTTPException(404, "없는 문제 유형입니다.")
+        return {"problems": [generators.generate(p.generator, p.seed).public() for p in req.problems]}
     keys = _pick_keys(req)
     rng = random.Random(secrets.randbits(64))
     rng.shuffle(keys)
@@ -90,6 +94,13 @@ def grade(req: GradeRequest) -> dict:
     result = grading.grade(problem, req.answers)
     records.add(req.generator, req.seed, result)
     return result
+
+
+@app.get("/api/review")
+def review() -> dict:
+    """틀렸던 문제 목록. 어떤 문제인지 알아볼 수 있게 본문도 함께 보낸다(정답은 뺀다)."""
+    return {"items": [{**p, "problem": generators.generate(p["generator"], p["seed"]).public()}
+                      for p in records.wrong_problems()]}
 
 
 @app.get("/api/concepts")

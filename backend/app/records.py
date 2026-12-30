@@ -88,15 +88,16 @@ def ai_cost_today() -> float:
                            (date.today().isoformat(),)).fetchone()[0]
 
 
-def to_review() -> list[tuple[str, int]]:
-    """마지막으로 풀었을 때 틀린 문제들. 틀린 지 오래된 것부터 돌려준다."""
+def wrong_problems() -> list[dict]:
+    """한 번이라도 틀린 문제들. 최근에 푼 것부터 돌려준다. solved 는 마지막에 맞혔는지를 뜻한다."""
     with _connect() as con:
         rows = con.execute(
-            "SELECT generator, seed FROM attempts"
-            " WHERE id IN (SELECT MAX(id) FROM attempts GROUP BY generator, seed) AND correct = 0"
-            " ORDER BY id"
+            "SELECT a.generator, a.seed, a.correct, a.created_at, g.wrong_count FROM attempts a JOIN"
+            " (SELECT MAX(id) AS last_id, SUM(correct = 0) AS wrong_count FROM attempts GROUP BY generator, seed) g"
+            " ON a.id = g.last_id WHERE g.wrong_count > 0 ORDER BY a.id DESC"
         ).fetchall()
-    return [(g, s) for g, s in rows if g in generators.REGISTRY]  # 없어진 유형은 뺀다
+    return [{"generator": g, "seed": s, "solved": bool(correct), "last_at": at, "wrong_count": n}
+            for g, s, correct, at, n in rows if g in generators.REGISTRY]  # 없어진 유형은 뺀다
 
 
 def _streak(days: set[date], today: date) -> int:
@@ -118,5 +119,5 @@ def stats(today: date | None = None) -> dict:
     return {
         "streak_days": _streak(set(per_day), today),
         "today_count": per_day.get(today, 0),
-        "review_count": len(to_review()),
+        "review_count": sum(not p["solved"] for p in wrong_problems()),
     }

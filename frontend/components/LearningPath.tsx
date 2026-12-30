@@ -61,7 +61,7 @@ export default function LearningPath() {
           </Link>
           {stats && stats.review_count > 0 && (
             <Link
-              href="/session?review=1"
+              href="/review"
               className="rounded-xl border border-indigo-300 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700"
             >
               틀린 문제 복습 ({stats.review_count})

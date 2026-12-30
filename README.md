@@ -10,7 +10,7 @@
 | 폴더 | 내용 |
 |---|---|
 | `backend/` | FastAPI. 문제 출제(`app/generators/`), 자동 채점(`app/grading.py`), 단원 지도(`data/curriculum.json`), 개념 학습 내용(`data/concepts.json`), C 코드를 한 줄씩 실행하는 `app/c_tracer.py`, 서술형 문항(`data/essays.json`)과 AI 채점(`app/ai_grader.py`) |
-| `frontend/` | Next.js. 단원 지도 화면(`/`), 개념 학습(`/concept`), 문제 풀이 세션(`/session`), 서술형(`/essay`) |
+| `frontend/` | Next.js. 단원 지도 화면(`/`), 개념 학습(`/concept`), 문제 풀이 세션(`/session`), 틀린 문제 복습(`/review`), 서술형(`/essay`) |
 | `분석/` | 기출 주제 빈도 |
 
 ## 새 컴퓨터에서 시작하기 (Windows)
