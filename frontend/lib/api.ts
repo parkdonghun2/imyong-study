@@ -4,13 +4,17 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000
 
 export type TreeNode = { label: string; left: TreeNode | null; right: TreeNode | null };
 
+export type TraceStep = { line: number; note: string; vars: { name: string; value: string }[]; out: string };
+
 export type Block =
   | { type: "text"; text: string }
   | { type: "list"; title: string; items: string[] }
   | { type: "table"; caption: string; headers: string[]; rows: string[][] }
-  | { type: "tree"; caption: string; root: TreeNode; edgeLabels: boolean };
+  | { type: "tree"; caption: string; root: TreeNode; edgeLabels: boolean }
+  | { type: "code"; code: string }
+  | { type: "trace"; code: string; steps: TraceStep[] };
 
-export type FieldKind = "int" | "decimal" | "expr" | "path" | "bits" | "hex" | "int_list" | "choice";
+export type FieldKind = "int" | "decimal" | "expr" | "path" | "bits" | "hex" | "int_list" | "choice" | "output";
 
 export type Field = { id: string; label: string; kind: FieldKind; hint: string; options?: string[] };
 
@@ -20,6 +24,7 @@ export type Problem = {
   seed: number;
   title: string;
   area_id: string;
+  concept_id: string | null;
   blocks: Block[];
   fields: Field[];
 };
@@ -65,6 +70,14 @@ export type Curriculum = {
 
 export type Essay = { id: string; title: string; area_id: string; question: string; total: number };
 
+export type ConceptInfo = { id: string; title: string; summary: string };
+
+export type Concept = ConceptInfo & {
+  why: string;
+  parts: { title: string; blocks: Block[] }[];
+  practice: { generator: string; label: string; title: string }[];
+};
+
 export type AiStatus = { ready: boolean; reason: string; spent_today_usd: number; daily_limit_usd: number };
 
 export type EssayLevel = "full" | "partial" | "none";
@@ -103,6 +116,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function getCurriculum() {
   return request<Curriculum>("/api/curriculum");
+}
+
+export function getConcepts() {
+  return request<{ concepts: ConceptInfo[] }>("/api/concepts");
+}
+
+export function getConcept(id: string) {
+  return request<Concept>(`/api/concepts/${encodeURIComponent(id)}`);
 }
 
 export type Stats = { streak_days: number; today_count: number; review_count: number };

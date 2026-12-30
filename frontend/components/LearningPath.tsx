@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getCurriculum, getStats, type Curriculum, type Stats, type Subject } from "@/lib/api";
+import { getConcepts, getCurriculum, getStats, type ConceptInfo, type Curriculum, type Stats, type Subject } from "@/lib/api";
 
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; data: Curriculum };
+  | { status: "ready"; data: Curriculum; concepts: ConceptInfo[] };
 
 export default function LearningPath() {
   const [state, setState] = useState<State>({ status: "loading" });
@@ -15,8 +15,8 @@ export default function LearningPath() {
 
   useEffect(() => {
     let ignore = false;
-    getCurriculum()
-      .then((data) => !ignore && setState({ status: "ready", data }))
+    Promise.all([getCurriculum(), getConcepts()])
+      .then(([data, { concepts }]) => !ignore && setState({ status: "ready", data, concepts }))
       .catch((e: Error) => !ignore && setState({ status: "error", message: e.message }));
     // 기록을 못 읽어도 연습은 할 수 있으므로 오류를 띄우지 않고 기록 부분만 숨긴다.
     getStats()
@@ -35,6 +35,7 @@ export default function LearningPath() {
       </p>
     );
 
+  const { concepts } = state;
   const { subjects, generators } = state.data;
   const areaCount = subjects.reduce((n, s) => n + s.areas.length, 0);
   const essays = subjects.flatMap((s) => s.areas.flatMap((a) => a.essays.map((e) => ({ ...e, subject: s.name }))));
@@ -67,6 +68,27 @@ export default function LearningPath() {
             </Link>
           )}
         </div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold text-slate-900">개념부터 배우기</h2>
+        <p className="mt-1 text-sm text-slate-600">개념이 가물가물하면 여기서 시작해요. 짧게 배우고 바로 문제로 확인해요.</p>
+        <ul className="mt-3 space-y-3">
+          {concepts.map((c) => (
+            <li key={c.id}>
+              <Link
+                href={`/concept?id=${c.id}`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 font-medium text-slate-900 hover:border-indigo-400"
+              >
+                <span>
+                  {c.title}
+                  <span className="block text-sm font-normal text-slate-600">{c.summary}</span>
+                </span>
+                <span aria-hidden className="text-indigo-600">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section>

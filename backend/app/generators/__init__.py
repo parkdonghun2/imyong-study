@@ -1,10 +1,10 @@
 """문제 생성기 등록부. 새 유형은 모듈을 만들고 여기 MODULES 에 넣으면 된다."""
 from __future__ import annotations
 
-from . import cache_mapping, cpm, disk_scheduling, huffman, tree_traversal
+from . import c_loops_easy, c_loops_hard, cache_mapping, cpm, disk_scheduling, huffman, tree_traversal
 from .base import Problem
 
-MODULES = [disk_scheduling, huffman, cpm, tree_traversal, cache_mapping]
+MODULES = [disk_scheduling, huffman, cpm, tree_traversal, cache_mapping, c_loops_easy, c_loops_hard]
 REGISTRY = {m.KEY: m for m in MODULES}
 
 

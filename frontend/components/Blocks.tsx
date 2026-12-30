@@ -1,4 +1,5 @@
 import type { Block } from "@/lib/api";
+import TraceView from "./TraceView";
 import TreeView from "./TreeView";
 
 /** 문제 본문과 풀이를 이루는 조각(글, 목록, 표, 트리)을 그린다. */
@@ -57,6 +58,10 @@ function BlockView({ block }: { block: Block }) {
           {block.caption && <figcaption className="mt-2 text-center text-sm text-slate-500">{block.caption}</figcaption>}
         </figure>
       );
+    case "code":
+      return <pre className="overflow-x-auto rounded-xl bg-slate-900 px-4 py-3 font-mono text-sm leading-6 text-slate-100">{block.code}</pre>;
+    case "trace":
+      return <TraceView code={block.code} steps={block.steps} />;
     case "tree":
       return (
         <figure>

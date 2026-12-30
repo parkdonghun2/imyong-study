@@ -17,7 +17,7 @@ class Ambiguous(Exception):
 class AnswerField:
     id: str
     label: str
-    kind: str  # int | decimal | expr | path | bits | hex | int_list | choice
+    kind: str  # int | decimal | expr | path | bits | hex | int_list | choice | output
     answer: Any
     hint: str = ""
     options: list[str] | None = None
@@ -39,6 +39,7 @@ class Problem:
     blocks: list[dict]
     fields: list[AnswerField]
     solution: list[dict] = field(default_factory=list)
+    concept_id: str | None = None  # 틀렸을 때 돌아가 볼 개념(data/concepts.json 의 id)
 
     @property
     def id(self) -> str:
@@ -52,6 +53,7 @@ class Problem:
             "seed": self.seed,
             "title": self.title,
             "area_id": self.area_id,
+            "concept_id": self.concept_id,
             "blocks": self.blocks,
             "fields": [f.public() for f in self.fields],
         }
@@ -70,6 +72,15 @@ def bullet_list(title: str, items: list[str]) -> dict:
 def table(headers: list[str], rows: list[list[Any]], caption: str = "") -> dict:
     return {"type": "table", "caption": caption, "headers": headers,
             "rows": [[str(c) for c in row] for row in rows]}
+
+
+def code_block(code: str) -> dict:
+    return {"type": "code", "code": code}
+
+
+def trace_block(result: dict) -> dict:
+    """c_tracer.trace 의 결과를 한 줄씩 따라가는 화면으로 보여 준다."""
+    return {"type": "trace", "code": result["code"], "steps": result["steps"]}
 
 
 def tree(root: dict, caption: str = "", edge_labels: bool = False) -> dict:

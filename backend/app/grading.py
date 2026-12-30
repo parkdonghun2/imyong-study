@@ -26,6 +26,11 @@ def _decimal(raw: str) -> Fraction | None:
         return None
 
 
+def _screen(raw: str) -> str:
+    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in raw.replace("\r\n", "\n").split("\n")]
+    return "\n".join(lines).strip()
+
+
 def normalize(kind: str, raw: str):
     """입력 글자를 비교할 수 있는 값으로 바꾼다. 알아볼 수 없으면 None."""
     raw = (raw or "").strip()
@@ -51,6 +56,8 @@ def normalize(kind: str, raw: str):
     if kind == "int_list":
         nums = re.findall(r"-?\d+", raw.replace(",", " "))
         return [int(n) for n in nums] or None
+    if kind == "output":  # 줄 끝 공백과 마지막 줄바꿈은 화면에서 안 보이므로 무시한다
+        return _screen(raw)
     if kind == "choice":
         return raw
     raise ValueError(f"unknown kind: {kind}")
@@ -65,6 +72,8 @@ def expected(field: AnswerField):
         return "".join(a).upper()
     if field.kind == "int_list":
         return list(a)
+    if field.kind == "output":
+        return _screen(a)
     return a
 
 
@@ -80,6 +89,8 @@ def display(field: AnswerField) -> str:
         return ", ".join(str(x) for x in a)
     if field.kind == "hex":
         return f"{a:02X}"
+    if field.kind == "output":
+        return _screen(a)
     if field.kind == "decimal":
         return str(float(a)) if isinstance(a, Fraction) else str(a)
     return str(a)

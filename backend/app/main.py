@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import ai_grader, curriculum, essays, generators, grading, records
+from . import ai_grader, concepts, curriculum, essays, generators, grading, records
 
 app = FastAPI(title="임용 학습 도우미 API", version="0.1.0")
 
@@ -90,6 +90,18 @@ def grade(req: GradeRequest) -> dict:
     result = grading.grade(problem, req.answers)
     records.add(req.generator, req.seed, result)
     return result
+
+
+@app.get("/api/concepts")
+def list_concepts() -> dict:
+    return {"concepts": concepts.catalog()}
+
+
+@app.get("/api/concepts/{concept_id}")
+def get_concept(concept_id: str) -> dict:
+    if concept_id not in concepts.load():
+        raise HTTPException(404, "없는 개념입니다.")
+    return concepts.load()[concept_id]
 
 
 def _essay(essay_id: str) -> dict:

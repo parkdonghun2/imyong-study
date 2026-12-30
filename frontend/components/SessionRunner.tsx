@@ -178,7 +178,12 @@ function Session() {
             <h3 className="mb-3 text-sm font-semibold text-slate-600">풀이</h3>
             <Blocks blocks={result.solution} />
           </div>
-          <div className="mt-4 text-right">
+          <div className="mt-4 flex items-center justify-end gap-4">
+            {!result.correct && problem.concept_id && (
+              <Link href={`/concept?id=${problem.concept_id}`} className="font-semibold text-indigo-700 hover:underline">
+                개념 다시 보기
+              </Link>
+            )}
             <button
               type="button"
               onClick={next}
@@ -258,6 +263,18 @@ function AnswerInput({
             </span>
             {mark}
           </label>
+          {field.kind === "output" ? (
+            <textarea
+              id={inputId}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              readOnly={locked}
+              rows={4}
+              spellCheck={false}
+              placeholder={field.hint}
+              className={`mt-2 w-full rounded-lg border px-3 py-2 font-mono text-base outline-none placeholder:font-sans placeholder:text-slate-400 focus:ring-2 ${tone}`}
+            />
+          ) : (
           <input
             id={inputId}
             value={value}
@@ -270,11 +287,12 @@ function AnswerInput({
             placeholder={field.hint}
             className={`mt-2 w-full rounded-lg border px-3 py-2 font-mono text-base outline-none placeholder:font-sans placeholder:text-slate-400 focus:ring-2 ${tone}`}
           />
+          )}
         </>
       )}
       {result && !result.correct && (
         <p className="mt-1.5 text-sm text-slate-700">
-          정답: <span className="font-mono font-semibold text-slate-900">{result.correct_answer}</span>
+          정답: <span className={`font-mono font-semibold text-slate-900 ${field.kind === "output" ? "mt-1 block whitespace-pre" : ""}`}>{result.correct_answer}</span>
         </p>
       )}
     </div>
