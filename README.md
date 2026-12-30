@@ -27,7 +27,7 @@
 
    Orca는 https://github.com/stablyai/orca 에서 받는다. Python은 `uv`가 알아서 받는다.
 
-2. GitHub에 로그인하고 저장소를 내려받는다(비공개 저장소라 로그인이 필요하다).
+2. GitHub에 로그인하고 저장소를 내려받는다(수정한 내용을 올리려면 로그인이 필요하다).
 
    ```powershell
    gh auth login
