@@ -37,6 +37,7 @@ export default function LearningPath() {
 
   const { subjects, generators } = state.data;
   const areaCount = subjects.reduce((n, s) => n + s.areas.length, 0);
+  const essays = subjects.flatMap((s) => s.areas.flatMap((a) => a.essays.map((e) => ({ ...e, subject: s.name }))));
   const categories = [...new Set(subjects.map((s) => s.category))];
 
   return (
@@ -87,6 +88,27 @@ export default function LearningPath() {
       </section>
 
       <section>
+        <h2 className="text-lg font-bold text-slate-900">서술형 연습</h2>
+        <p className="mt-1 text-sm text-slate-600">글로 답을 쓰면 AI가 채점 기준에 따라 채점하고 설명해 줘요.</p>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          {essays.map((e) => (
+            <li key={e.id}>
+              <Link
+                href={`/essay?id=${e.id}`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium text-slate-900 hover:border-indigo-400 hover:bg-indigo-50"
+              >
+                <span>
+                  {e.title}
+                  <span className="block text-sm font-normal text-slate-500">{e.subject}</span>
+                </span>
+                <span aria-hidden className="text-indigo-600">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
         <h2 className="text-lg font-bold text-slate-900">단원 지도</h2>
         <p className="mt-1 text-sm text-slate-600">
           평가원이 공개한 평가 영역 {subjects.length}개 과목, {areaCount}개 영역이에요. 문제가 준비된 영역부터 연습할 수 있어요.
@@ -109,7 +131,11 @@ export default function LearningPath() {
 }
 
 function SubjectCard({ subject }: { subject: Subject }) {
-  const ready = subject.generator_count > 0;
+  const ready = subject.generator_count + subject.essay_count > 0;
+  const counts = [
+    subject.generator_count > 0 && `유형 ${subject.generator_count}개`,
+    subject.essay_count > 0 && `서술형 ${subject.essay_count}개`,
+  ].filter(Boolean);
   return (
     <li>
       <details className="group rounded-xl border border-slate-200 bg-white" open={ready}>
@@ -118,7 +144,7 @@ function SubjectCard({ subject }: { subject: Subject }) {
           <span className="flex items-center gap-2 text-sm">
             {ready ? (
               <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-700">
-                유형 {subject.generator_count}개
+                {counts.join(" · ")}
               </span>
             ) : (
               <span className="text-slate-400">준비 중</span>
@@ -132,6 +158,15 @@ function SubjectCard({ subject }: { subject: Subject }) {
               <div className="min-w-0">
                 <p className="text-[15px] font-medium text-slate-800">{area.name}</p>
                 <p className="mt-0.5 text-sm leading-5 text-slate-500">{area.elements.join(" · ")}</p>
+                {area.essays.map((e) => (
+                  <Link
+                    key={e.id}
+                    href={`/essay?id=${e.id}`}
+                    className="mt-1 block text-sm font-semibold text-indigo-700 hover:underline"
+                  >
+                    서술형: {e.title}
+                  </Link>
+                ))}
               </div>
               {area.generators.length > 0 && (
                 <Link

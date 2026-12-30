@@ -2,13 +2,15 @@
 
 정보·컴퓨터 중등 임용 전공 시험을 짧은 세션으로 연습하는 학습 서비스.
 계산형 문제는 코드가 수치를 바꿔 출제하고 정답을 계산한다(AI를 쓰지 않는다).
+서술형 문제는 AI가 채점 기준별로 충족 정도를 판단하고, 점수는 코드가 계산한다.
 
 ## 구성
 
 | 폴더 | 내용 |
 |---|---|
-| `backend/` | FastAPI. 문제 출제(`app/generators/`), 자동 채점(`app/grading.py`), 단원 지도(`data/curriculum.json`) |
-| `frontend/` | Next.js. 단원 지도 화면(`/`), 문제 풀이 세션(`/session`) |
+| `backend/` | FastAPI. 문제 출제(`app/generators/`), 자동 채점(`app/grading.py`), 단원 지도(`data/curriculum.json`), 서술형 문항(`data/essays.json`)과 AI 채점(`app/ai_grader.py`) |
+| `frontend/` | Next.js. 단원 지도 화면(`/`), 문제 풀이 세션(`/session`), 서술형(`/essay`) |
+| `분석/` | 기출 주제 빈도 |
 
 ## 새 컴퓨터에서 시작하기 (Windows)
 
@@ -75,6 +77,14 @@ npm run dev
 저장소에 올라가지 않으므로 컴퓨터마다 따로 쌓인다. 처음부터 다시 시작하려면 백엔드를 끄고 이 파일을 지운다.
 
 문제는 유형과 seed 로만 기억한다. 생성기의 수치 뽑는 방식을 바꾸면 옛 기록이 다른 문제가 된다.
+
+## AI 서술형 채점
+
+- `backend/.env` 의 `OPENAI_API_KEY` 를 쓴다. 키를 넣은 뒤 서버를 다시 켤 필요는 없다. 키가 없으면 모범답안으로 스스로 채점할 수 있다.
+- 기본 모델은 `gpt-6.2-sol` 이다. `OPENAI_MODEL` 로 바꿀 수 있고, 새 모델은 `ai_grader.py` 의 `PRICES` 에 가격을 넣어야 한다.
+- 호출 비용을 기록해 하루 5달러(`AI_DAILY_LIMIT_USD`)를 넘을 수 있으면 부르지 않는다. 우리가 계산한 추정값이므로 OpenAI 사이트에도 사용 한도를 걸어 둔다.
+- 쓴 답안은 채점을 위해 OpenAI 로 전송된다.
+- 문항을 더하려면 `backend/data/essays.json` 에 넣는다. 기출 원문은 싣지 않는다.
 
 ## 테스트
 

@@ -7,7 +7,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from . import generators
+from . import essays, generators
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "curriculum.json"
 
@@ -18,16 +18,21 @@ def load() -> dict:
 
 
 def with_generators() -> dict:
-    """영역마다 풀 수 있는 문제 유형을 붙여서 돌려준다."""
+    """영역마다 풀 수 있는 문제 유형과 서술형 문항을 붙여서 돌려준다."""
     doc = load()
     by_area: dict[str, list[dict]] = {}
     for g in generators.catalog():
         by_area.setdefault(g["area_id"], []).append({"key": g["key"], "title": g["title"]})
+    essays_by_area: dict[str, list[dict]] = {}
+    for e in essays.catalog():
+        essays_by_area.setdefault(e["area_id"], []).append({"id": e["id"], "title": e["title"]})
     subjects = []
     for s in doc["subjects"]:
-        areas = [{**a, "generators": by_area.get(a["id"], [])} for a in s["areas"]]
+        areas = [{**a, "generators": by_area.get(a["id"], []),
+                  "essays": essays_by_area.get(a["id"], [])} for a in s["areas"]]
         subjects.append({**s, "areas": areas,
-                         "generator_count": sum(len(a["generators"]) for a in areas)})
+                         "generator_count": sum(len(a["generators"]) for a in areas),
+                         "essay_count": sum(len(a["essays"]) for a in areas)})
     return {"exam": doc["exam"], "source": doc["source"], "subjects": subjects,
             "generators": generators.catalog()}
 

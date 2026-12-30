@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import curriculum, generators, grading, records
+from . import ai_grader, curriculum, essays, generators, grading, records
 
 app = FastAPI(title="임용 학습 도우미 API", version="0.1.0")
 
@@ -30,6 +30,10 @@ class GradeRequest(BaseModel):
     generator: str
     seed: int = Field(ge=0, lt=MAX_SEED)
     answers: dict[str, str]
+
+
+class EssayAnswer(BaseModel):
+    answer: str = Field(max_length=ai_grader.MAX_ANSWER_CHARS)
 
 
 @app.get("/api/health")
@@ -86,6 +90,41 @@ def grade(req: GradeRequest) -> dict:
     result = grading.grade(problem, req.answers)
     records.add(req.generator, req.seed, result)
     return result
+
+
+def _essay(essay_id: str) -> dict:
+    essay = essays.load().get(essay_id)
+    if essay is None:
+        raise HTTPException(404, "없는 서술형 문항입니다.")
+    return essay
+
+
+@app.get("/api/essays")
+def list_essays() -> dict:
+    return {"essays": essays.catalog()}
+
+
+@app.get("/api/essays/{essay_id}")
+def get_essay(essay_id: str) -> dict:
+    return {"essay": essays.public(_essay(essay_id)), "ai": ai_grader.status()}
+
+
+@app.get("/api/essays/{essay_id}/key")
+def get_essay_key(essay_id: str) -> dict:
+    """채점 기준과 모범답안. AI 채점을 못 쓸 때 스스로 확인하는 용도다."""
+    return essays.answer_key(_essay(essay_id))
+
+
+@app.post("/api/essays/{essay_id}/grade")
+def grade_essay(essay_id: str, req: EssayAnswer) -> dict:
+    essay = _essay(essay_id)
+    answer = req.answer.strip()
+    if not answer:
+        raise HTTPException(400, "답안을 쓴 뒤에 채점해 주세요.")
+    try:
+        return ai_grader.grade(essay, answer)
+    except ai_grader.Unavailable as e:
+        raise HTTPException(503, str(e)) from e
 
 
 @app.get("/api/stats")

@@ -43,7 +43,9 @@ export type GradeResult = {
 
 export type GeneratorInfo = { key: string; title: string; area_id?: string };
 
-export type Area = { id: string; name: string; elements: string[]; generators: GeneratorInfo[] };
+export type EssayInfo = { id: string; title: string };
+
+export type Area = { id: string; name: string; elements: string[]; generators: GeneratorInfo[]; essays: EssayInfo[] };
 
 export type Subject = {
   id: string;
@@ -51,6 +53,7 @@ export type Subject = {
   category: string;
   areas: Area[];
   generator_count: number;
+  essay_count: number;
 };
 
 export type Curriculum = {
@@ -58,6 +61,27 @@ export type Curriculum = {
   source: string;
   subjects: Subject[];
   generators: GeneratorInfo[];
+};
+
+export type Essay = { id: string; title: string; area_id: string; question: string; total: number };
+
+export type AiStatus = { ready: boolean; reason: string; spent_today_usd: number; daily_limit_usd: number };
+
+export type EssayLevel = "full" | "partial" | "none";
+
+export type EssayKey = {
+  criteria: { id: string; points: number; text: string }[];
+  model_answer: string;
+  source: string;
+};
+
+export type EssayResult = {
+  score: number;
+  total: number;
+  criteria: { id: string; text: string; points: number; level: EssayLevel; earned: number; comment: string }[];
+  feedback: string;
+  model_answer: string;
+  source: string;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -91,6 +115,21 @@ export function createSession(options: { generator?: string; area_id?: string; r
   return request<{ problems: Problem[] }>("/api/sessions", {
     method: "POST",
     body: JSON.stringify({ count: 5, ...options }),
+  });
+}
+
+export function getEssay(id: string) {
+  return request<{ essay: Essay; ai: AiStatus }>(`/api/essays/${encodeURIComponent(id)}`);
+}
+
+export function getEssayKey(id: string) {
+  return request<EssayKey>(`/api/essays/${encodeURIComponent(id)}/key`);
+}
+
+export function gradeEssay(id: string, answer: string) {
+  return request<EssayResult>(`/api/essays/${encodeURIComponent(id)}/grade`, {
+    method: "POST",
+    body: JSON.stringify({ answer }),
   });
 }
 
