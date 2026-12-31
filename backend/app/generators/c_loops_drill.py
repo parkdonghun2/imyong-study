@@ -1,13 +1,10 @@
 """C 제어문 하나씩 연습. 개념 하나에 짧은 문제 3개(쉬운 것부터).
 
-seed 만 보면 주제와 템플릿을 알 수 있다: seed % 7 이 주제, seed // 7 % 3 이 템플릿이다.
-그래서 주제를 더하거나 순서를 바꾸면 옛 기록이 다른 문제가 된다. 새 단원은 새 유형으로 만든다.
+seed 와 주제의 관계는 drill.py 에 있다. 주제를 더하거나 순서를 바꾸면 옛 기록이 다른 문제가 된다.
 """
 from __future__ import annotations
 
-import random
-
-from . import c_loops
+from . import c_loops, drill
 
 KEY = "c_loops_drill"
 TITLE = "C 제어문 하나씩"
@@ -289,22 +286,14 @@ TOPICS = {
     "jump": [_break, _continue, _forever],
     "nested": [_nested_rect, _nested_tri, _nested_count],
 }
-LEVELS = 3
 
 
 def make_code(seed: int) -> tuple[str, str, str]:
-    """(주제, C 코드, 꼭 기억할 점)."""
-    topic = list(TOPICS)[seed % len(TOPICS)]
-    template = TOPICS[topic][seed // len(TOPICS) % LEVELS]
-    body, tip = template(random.Random(seed))
-    return topic, c_loops.program(body), tip
+    return drill.make_code(TOPICS, seed)
 
 
 def topic_seeds(topic: str, randbelow) -> list[int]:
-    """주제 하나의 문제 3개를 쉬운 것부터 고른다. randbelow(n) 은 0 이상 n 미만의 수를 돌려준다."""
-    block = len(TOPICS) * LEVELS
-    first = list(TOPICS).index(topic)
-    return [randbelow(10**6) * block + level * len(TOPICS) + first for level in range(LEVELS)]
+    return drill.topic_seeds(TOPICS, topic, randbelow)
 
 
 def generate(seed: int):

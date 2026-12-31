@@ -12,6 +12,7 @@
 | `backend/` | FastAPI. 문제 출제(`app/generators/`), 자동 채점(`app/grading.py`), 단원 지도(`data/curriculum.json`), 개념 학습 내용(`data/concepts.json`), C 코드를 한 줄씩 실행하는 `app/c_tracer.py`, 서술형 문항(`data/essays.json`)과 AI 채점(`app/ai_grader.py`) |
 | `frontend/` | Next.js. 단원 지도 화면(`/`), 개념 학습(`/concept`), 문제 풀이 세션(`/session`), 틀린 문제 복습(`/review`), 서술형(`/essay`) |
 | `분석/` | 기출 주제 빈도 |
+| `일정.md`, `발표.md` | 발표까지의 일정과 발표 목차 |
 
 ## 새 컴퓨터에서 시작하기 (Windows)
 
@@ -85,8 +86,8 @@ npm run dev
 ## C 코드 따라가기
 
 C 문제의 정답과 "한 줄씩 따라가기"는 `c_tracer.py` 가 코드를 직접 실행해서 만든다(AI를 쓰지 않는다).
-int 변수, 연산자, if/switch, 반복문, printf("%d") 만 다루고 모르는 문법은 오류를 낸다.
-개념은 `data/concepts.json` 의 부분(if, while 등)마다 1분 요약, 예시 코드, 그 개념만 묻는 문제 3개(`c_loops_drill.py`)로 이루어진다.
+int 변수와 배열(1·2차원), 포인터, 연산자, if/switch, 반복문, printf("%d") 만 다루고 모르는 문법은 오류를 낸다.
+개념은 `data/concepts.json` 의 부분(if, while 등)마다 1분 요약, 예시 코드, 그 개념만 묻는 문제 3개(`c_loops_drill.py`, `c_arrays_drill.py`)로 이루어진다.
 개념 코드나 문제 템플릿을 고치면 진짜 C 컴파일러와 결과를 비교한다(처음에는 컴파일러를 내려받아 시간이 걸린다).
 
 ```bash

@@ -11,11 +11,13 @@ import tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from app import concepts  # noqa: E402
 from app.c_tracer import trace  # noqa: E402
-from app.generators import c_loops, c_loops_drill  # noqa: E402
+from app.generators import c_arrays_drill, c_arrays_hard, c_loops, c_loops_drill  # noqa: E402
 
 codes = [p["code"] for c in concepts.load().values() for p in c["parts"]]
 codes += [c_loops.make_code(t, seed)[0] for t in (c_loops.EASY, c_loops.HARD) for seed in range(400)]
 codes += [c_loops_drill.make_code(seed)[1] for seed in range(1500)]
+codes += [c_arrays_drill.make_code(seed)[1] for seed in range(1200)]
+codes += [c_loops.make_code(c_arrays_hard.TEMPLATES, seed)[0] for seed in range(400)]
 codes = list(dict.fromkeys(codes))
 
 source = ["#include <stdio.h>"]
@@ -25,7 +27,7 @@ source.append("int main(void) {\n" + "\n".join(f'prog{i}(); printf("\\x1e");' fo
 with tempfile.TemporaryDirectory() as tmp:
     src, exe = pathlib.Path(tmp, "all.c"), pathlib.Path(tmp, "all.exe")
     src.write_text("\n".join(source), encoding="utf-8")
-    subprocess.run([sys.executable, "-m", "ziglang", "cc", "-Wall", "-Wno-implicit-fallthrough", "-o", str(exe), str(src)], check=True)
+    subprocess.run([sys.executable, "-m", "ziglang", "cc", "-Wall", "-Werror", "-Wno-implicit-fallthrough", "-o", str(exe), str(src)], check=True)
     real = subprocess.run([str(exe)], capture_output=True, check=True).stdout.decode().replace("\r\n", "\n").split("\x1e")[:-1]
 
 bad = [(c, r, trace(c)["output"]) for c, r in zip(codes, real, strict=True) if r != trace(c)["output"]]

@@ -36,7 +36,7 @@ export default function TraceView({ code, steps }: { code: string; steps: TraceS
                 key={v.name}
                 className={`rounded-md border px-2.5 py-1 font-mono ${changed ? "border-amber-400 bg-amber-100 font-bold text-slate-900" : "border-slate-200 bg-white text-slate-800"}`}
               >
-                {v.name} = {v.value}
+                {v.name} {v.value.startsWith("→") ? "" : "= "}{v.value}
               </span>
             );
           })}

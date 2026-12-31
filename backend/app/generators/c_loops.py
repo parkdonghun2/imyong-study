@@ -138,10 +138,11 @@ def build(key: str, title: str, templates: list, seed: int) -> Problem:
     return problem(key, title, seed, code, tip)
 
 
-def problem(key: str, title: str, seed: int, code: str, tip: str, part: str | None = None) -> Problem:
+def problem(key: str, title: str, seed: int, code: str, tip: str, part: str | None = None,
+            area_id: str = AREA_ID, concept_id: str = CONCEPT) -> Problem:
     result = trace(code)
     return Problem(
-        generator=key, seed=seed, title=title, area_id=AREA_ID, concept_id=CONCEPT, concept_part=part,
+        generator=key, seed=seed, title=title, area_id=area_id, concept_id=concept_id, concept_part=part,
         blocks=[text("다음 C 프로그램의 실행 결과를 쓰시오."), code_block(code)],
         fields=[AnswerField("out", "실행 결과", "output", result["output"], hint="띄어쓰기와 줄바꿈도 화면에 나오는 대로 쓰세요")],
         solution=[text("다음 버튼을 누르며 한 줄씩 따라가 보세요."), trace_block(result), bullet_list("꼭 기억할 점", [tip])],
